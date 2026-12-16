@@ -1,0 +1,568 @@
+/* Tegaki Notes */
+
+.view-content.tg-view {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+/* ---- toolbar ---- */
+
+.tg-toolbar {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px 8px;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--background-modifier-border);
+  background: var(--background-secondary);
+}
+
+.tg-toolbar .tg-btn {
+  flex: 0 0 auto;
+  min-width: 34px;
+  height: 34px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-s);
+}
+
+.tg-toolbar .tg-btn.is-active {
+  background: var(--interactive-accent);
+  color: var(--text-on-accent);
+}
+
+.tg-toolbar .tg-btn.is-disabled {
+  opacity: 0.35;
+}
+
+.tg-sep {
+  flex: 0 0 1px;
+  height: 22px;
+  margin: 0 6px;
+  background: var(--background-modifier-border);
+}
+
+.tg-spacer {
+  flex: 1 1 auto;
+  min-width: 8px;
+}
+
+.tg-label {
+  flex: 0 0 auto;
+  padding: 0 6px;
+  font-size: var(--font-ui-small);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.tg-color-dot {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 2px solid var(--background-primary);
+  box-shadow: 0 0 0 1px var(--background-modifier-border-hover);
+}
+
+/* ---- pages ---- */
+
+.tg-body {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.tg-scroller {
+  position: absolute;
+  inset: 0;
+  overflow: auto;
+  background: var(--background-secondary-alt, var(--background-secondary));
+  touch-action: none;
+  overscroll-behavior: contain;
+}
+
+.tg-pages {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: var(--tg-page-w, 100%);
+  margin: 12px auto;
+}
+
+/* Turning pages: one page per screen, each centered in its own slot */
+.tg-pages.is-horizontal {
+  flex-direction: row;
+  gap: 0;
+  width: max-content;
+  margin: 12px 0;
+}
+
+.tg-pages.is-horizontal .tg-page {
+  margin: 0 var(--tg-slot-pad, 12px);
+}
+
+.tg-scroller.is-paged {
+  scrollbar-width: none;
+}
+
+.tg-scroller.is-paged::-webkit-scrollbar {
+  display: none;
+}
+
+.tg-page {
+  position: relative;
+  flex: 0 0 auto;
+  width: var(--tg-page-w, 100%);
+  aspect-ratio: 1000 / 1414;
+  background: #ffffff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+  touch-action: none;
+  cursor: crosshair;
+}
+
+.tg-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+
+.tg-overlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.tg-error {
+  padding: 24px 12px;
+  text-align: center;
+  color: var(--text-error);
+}
+
+/* ---- popovers ---- */
+
+.tg-popover {
+  position: absolute;
+  top: 6px;
+  z-index: 10;
+  width: 296px;
+  max-width: calc(100% - 12px);
+  max-height: calc(100% - 12px);
+  overflow-y: auto;
+  padding: 12px 14px;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: var(--radius-m);
+  background: var(--background-primary);
+  box-shadow: var(--shadow-s);
+}
+
+.tg-pop-title {
+  margin: 0 0 8px;
+  font-size: var(--font-ui-small);
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.tg-pop-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 12px;
+}
+
+.tg-popover button.tg-link {
+  height: auto;
+  padding: 0;
+  border: none;
+  background: none;
+  box-shadow: none;
+  color: var(--text-accent);
+  font-size: var(--font-ui-small);
+}
+
+.tg-preview {
+  display: block;
+  width: 264px;
+  max-width: 100%;
+  height: 72px;
+  margin-bottom: 8px;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: var(--radius-s);
+}
+
+.tg-slider {
+  padding: 6px 0;
+}
+
+.tg-slider-head {
+  display: flex;
+  justify-content: space-between;
+  font-size: var(--font-ui-small);
+}
+
+.tg-slider-value {
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+}
+
+.tg-slider input[type="range"] {
+  width: 100%;
+  margin: 6px 0 2px;
+}
+
+.tg-slider-hint {
+  font-size: var(--font-ui-smaller);
+  color: var(--text-faint);
+}
+
+.tg-swatches {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 10px;
+  align-items: center;
+}
+
+.tg-swatches > .tg-slider-hint {
+  grid-column: 1 / -1;
+}
+
+.tg-swatch {
+  position: relative;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 2px solid var(--background-primary);
+  box-shadow: 0 0 0 1px var(--background-modifier-border-hover);
+  cursor: pointer;
+}
+
+.tg-swatch.is-active {
+  box-shadow: 0 0 0 2px var(--interactive-accent);
+}
+
+.tg-swatch-x {
+  position: absolute;
+  top: -7px;
+  right: -7px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--text-error);
+  color: #ffffff;
+  font-size: 13px;
+  line-height: 18px;
+  text-align: center;
+}
+
+.tg-add-color {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.tg-add-color input[type="color"] {
+  flex: 0 0 auto;
+  width: 44px;
+  height: 34px;
+  padding: 0;
+}
+
+/* ---- typed text ---- */
+
+textarea.tg-textedit {
+  position: absolute;
+  /* Close to how the text is drawn on the page: no kerning, no proportional kana. */
+  font-kerning: none;
+  font-feature-settings: "palt" 0, "kern" 0;
+  letter-spacing: 0;
+  line-break: normal;
+  z-index: 2;
+  min-width: 2em;
+  margin: 0;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  outline: 1px dashed var(--interactive-accent);
+  outline-offset: 3px;
+  overflow: hidden;
+  resize: none;
+  white-space: pre;
+  user-select: text;
+  -webkit-user-select: text;
+  touch-action: auto;
+}
+
+/* The paper shows through in every state: themes give text fields their own (dark) fill. */
+textarea.tg-textedit,
+textarea.tg-textedit:hover,
+textarea.tg-textedit:focus,
+textarea.tg-textedit:focus-visible,
+textarea.tg-textedit:active {
+  border: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  transition: none !important;
+  color-scheme: light;
+}
+
+textarea.tg-textedit::selection {
+  background: rgba(60, 130, 246, 0.3);
+}
+
+/* A text with a width: lines wrap inside a visible box. */
+textarea.tg-textedit.tg-boxed {
+  outline-style: solid;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* Handle on the right edge of the text box; dragging it changes the width. */
+.tg-textgrip {
+  position: absolute;
+  z-index: 3;
+  width: 24px;
+  min-height: 24px;
+  margin-left: -9px; /* centered on the box's outline, 3px outside the text */
+  cursor: ew-resize;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.tg-textgrip::after {
+  content: '';
+  position: absolute;
+  left: 9px;
+  top: 50%;
+  width: 6px;
+  height: 22px;
+  margin-top: -11px;
+  border-radius: 3px;
+  background: var(--interactive-accent);
+}
+
+/* ---- tool settings ---- */
+
+.tg-segment {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 8px;
+}
+
+.tg-segment button {
+  flex: 1 1 0;
+}
+
+.tg-segment button.is-active {
+  background: var(--interactive-accent);
+  color: var(--text-on-accent);
+}
+
+.tg-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 8px 0 2px;
+  font-size: var(--font-ui-small);
+}
+
+.tg-check input[type="checkbox"] {
+  flex: 0 0 auto;
+  margin-top: 2px;
+}
+
+/* handwriting embedded in a note */
+.tegaki-embed { position: relative; display: block; }
+.tegaki-embed-pages { display: flex; flex-direction: column; align-items: center; gap: 8px; overflow-y: auto; -webkit-overflow-scrolling: touch; border: 1px solid var(--background-modifier-border); border-radius: 6px; padding: 6px; background: var(--background-secondary); }
+.tegaki-embed-img { max-width: 100%; height: auto; display: block; margin: 0 auto; flex: none; border-radius: 4px; }
+.tegaki-embed-open { position: absolute; top: 4px; right: 4px; opacity: 0.35; background: var(--background-primary); }
+.tegaki-embed:hover .tegaki-embed-open { opacity: 1; }
+
+/* lasso selection: actions for what is selected */
+.tg-selbar {
+  position: absolute;
+  bottom: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 9;
+  display: flex;
+  gap: 2px;
+  padding: 4px 6px;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 10px;
+  background: var(--background-primary);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
+}
+.tg-selbar[hidden] { display: none; }
+
+/* Font size of the text box being edited: a small bar just above it. */
+.tg-textsize {
+  position: absolute;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  transform: translateY(calc(-100% - 6px));
+  padding: 2px;
+  border-radius: 8px;
+  background: var(--background-primary);
+  border: 1px solid var(--background-modifier-border);
+  box-shadow: var(--shadow-s);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  white-space: nowrap;
+}
+
+.tg-textsize-btn {
+  min-width: 34px;
+  height: 28px;
+  padding: 0 6px;
+  font-size: 13px;
+  box-shadow: none;
+}
+
+.tg-textsize-value {
+  min-width: 28px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+/* ---- reordering pages ---- */
+
+.view-content.tg-view {
+  position: relative;
+}
+
+.tg-sorter {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  background: var(--background-primary);
+  overflow: hidden;
+}
+
+.tg-sorter-head {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--background-modifier-border);
+  background: var(--background-secondary);
+}
+
+.tg-sorter-title {
+  font-weight: var(--font-semibold);
+  white-space: nowrap;
+}
+
+.tg-sorter-hint {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: var(--font-ui-smaller);
+  color: var(--text-muted);
+}
+
+.tg-sorter-btn.is-disabled {
+  opacity: 0.35;
+  pointer-events: none;
+}
+
+.tg-sorter-grid {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: 18px 14px;
+  padding: 16px;
+  align-content: start;
+}
+
+.tg-thumb {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  transition: transform 180ms ease;
+  touch-action: pan-y;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  cursor: grab;
+}
+
+.tg-thumb-frame {
+  width: 100%;
+  aspect-ratio: 210 / 297;
+  border-radius: 4px;
+  overflow: hidden;
+  background: #fff;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.18);
+  outline: 2px solid transparent;
+  transition: outline-color 120ms ease, opacity 120ms ease, transform 160ms ease;
+}
+
+.tg-thumb-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.tg-thumb-num {
+  font-size: var(--font-ui-small);
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+
+.tg-thumb.is-current .tg-thumb-frame {
+  outline-color: var(--interactive-accent);
+}
+
+.tg-thumb.is-pressed .tg-thumb-frame {
+  transform: scale(0.96);
+}
+
+.tg-thumb.is-placeholder .tg-thumb-frame {
+  opacity: 0.25;
+  outline: 2px dashed var(--interactive-accent);
+}
+
+.tg-thumb-ghost {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 40;
+  pointer-events: none;
+  transition: none;
+  cursor: grabbing;
+}
+
+.tg-thumb-ghost .tg-thumb-frame {
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+  outline-color: var(--interactive-accent);
+}
+
+/* A part of a page put into a note (#page=N&rect=...): just the picture, without the page frame. */
+.tegaki-embed-part .tegaki-embed-pages { padding: 0; border: none; background: transparent; align-items: flex-start; max-height: none !important; overflow: visible; }
+.tegaki-embed-part .tegaki-embed-img { margin: 0; }
