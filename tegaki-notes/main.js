@@ -37,6 +37,7 @@ const TOOLS = {
   eraser: { name: '消しゴム', icons: ['eraser'] },
   lasso: { name: '投げ縄選択（囲んで移動・拡大縮小・削除。もう一度押すと、選ぶ対象を切り替え）', icons: ['lasso-select', 'lasso', 'mouse-pointer-2'] },
   text: { name: '文字入力', icons: ['type', 'text-cursor-input'] },
+  crop: { name: '範囲選択（四角で囲んだ範囲をノートに埋め込む。何も書いていない所も選べます）', icons: ['crop', 'square-dashed', 'scan'] },
 };
 
 const ERASER_MODES = {
@@ -2201,7 +2202,7 @@ async function renderPageBlob(ownerDoc, page, opts) {
   canvas.height = Math.max(1, Math.round(hh * k));
   const ctx = canvas.getContext('2d');
   ctx.setTransform(k, 0, 0, k, -x0 * k, -y0 * k);
-  if (!opts.transparent) drawPaper(ctx, opts.trim || opts.rect ? 'blank' : page.bg);
+  if (!opts.transparent) drawPaper(ctx, opts.trim && !opts.rect ? 'blank' : page.bg);
   paintInk(ctx, page);
   return new Promise((resolve, reject) => {
     canvas.toBlob((b) => {
@@ -2628,6 +2629,7 @@ class TegakiView extends TextFileView {
     this.textEdit = null; // text being typed: { page, index, item, data, el }
     this.hiddenText = null; // text left out of its page while it is dragged
     this.sel = null; // lasso selection: { page, strokes, texts, images }
+    this.region = null; // range selected with the crop tool: { page, x0, y0, x1, y1 } in page units
     this.hide = null; // selected items left out of their page while they are moved
     this.penDown = false;
     this.touches = new Map(); // fingers that pan or zoom
@@ -3124,6 +3126,7 @@ class TegakiView extends TextFileView {
         this.closePopover();
         this.commitText();
         if (key !== 'lasso') this.clearSel();
+        if (key !== 'crop') this.clearRegion();
         this.settings.tool = key;
         this.refreshSelBar();
         if (PENS.includes(key) || key === 'text') this.settings.lastPen = key;
@@ -3167,8 +3170,8 @@ class TegakiView extends TextFileView {
     button(['file-output', 'share', 'upload'], '手書きをノートに挿入', (e) => {
       this.closePopover();
       const menu = new Menu();
-      if (this.sel) menu.addItem((item) => item.setTitle('選択した範囲をノートに挿入').setIcon('crop').onClick(() => this.insertSelIntoNote()));
-      if (this.sel) menu.addItem((item) => item.setTitle('選択した範囲の埋め込みをコピー').setIcon('link').onClick(() => this.copySelEmbed()));
+      if (this.region) menu.addItem((item) => item.setTitle('選択した範囲をノートに挿入').setIcon('crop').onClick(() => this.insertSelIntoNote()));
+      if (this.region) menu.addItem((item) => item.setTitle('選択した範囲の埋め込みをコピー').setIcon('link').onClick(() => this.copySelEmbed()));
       menu.addItem((item) => item.setTitle('このページをノートに挿入').setIcon('image-plus').onClick(() => this.insertIntoNote(false)));
       menu.addItem((item) => item.setTitle('すべてのページをノートに挿入').setIcon('images').onClick(() => this.insertIntoNote(true)));
       menu.showAtMouseEvent(e);
@@ -3190,7 +3193,7 @@ class TegakiView extends TextFileView {
   /** The tool whose color the color button shows and changes. */
   colorTool() {
     const s = this.settings;
-    return s.tool === 'eraser' || s.tool === 'lasso' ? s.lastPen : s.tool;
+    return s.tool === 'eraser' || s.tool === 'lasso' || s.tool === 'crop' ? s.lastPen : s.tool;
   }
 
   refreshToolbar() {
@@ -3222,8 +3225,8 @@ class TegakiView extends TextFileView {
         .onClick(() => this.setScrollDir(key)));
     }
     menu.addSeparator();
-    if (this.sel) menu.addItem((item) => item.setTitle('選択した範囲をノートに挿入').setIcon('crop').onClick(() => this.insertSelIntoNote()));
-    if (this.sel) menu.addItem((item) => item.setTitle('選択した範囲の埋め込みをコピー').setIcon('link').onClick(() => this.copySelEmbed()));
+    if (this.region) menu.addItem((item) => item.setTitle('選択した範囲をノートに挿入').setIcon('crop').onClick(() => this.insertSelIntoNote()));
+    if (this.region) menu.addItem((item) => item.setTitle('選択した範囲の埋め込みをコピー').setIcon('link').onClick(() => this.copySelEmbed()));
     menu.addItem((item) => item.setTitle('このページをノートに挿入').setIcon('image-plus').onClick(() => this.insertIntoNote(false)));
     menu.addItem((item) => item.setTitle('すべてのページをノートに挿入').setIcon('images').onClick(() => this.insertIntoNote(true)));
     menu.addItem((item) => item.setTitle('このページを画像として保存').setIcon('image').onClick(() => this.exportPage()));
@@ -3494,7 +3497,8 @@ class TegakiView extends TextFileView {
   setColor(color) {
     const s = this.settings;
     s.tools[this.colorTool()].color = color;
-    if (s.tool === 'eraser') {
+    if (s.tool === 'eraser' || s.tool === 'crop') {
+      if (s.tool === 'crop') this.clearRegion();
       s.tool = s.lastPen;
       this.autoShapeFor(s.tool);
     }
@@ -3694,6 +3698,7 @@ class TegakiView extends TextFileView {
       erasing: false,
       hit: tool === 'text' ? this.textAt(index, x, y) : null, // text under the pointer
       lasso: tool === 'lasso' ? this.beginLasso(index, x, y) : null,
+      crop: tool === 'crop' ? this.beginCrop() : null,
       moving: false,
       dx: 0,
       dy: 0,
@@ -3732,6 +3737,12 @@ class TegakiView extends TextFileView {
       a.erasing = true;
       a.x = x;
       a.y = y;
+      this.liveSoon();
+      return;
+    }
+    if (a.tool === 'crop') {
+      a.x = clamp(x, 0, PAGE_W);
+      a.y = clamp(y, 0, PAGE_H);
       this.liveSoon();
       return;
     }
@@ -3850,6 +3861,10 @@ class TegakiView extends TextFileView {
     }
     if (a.tool === 'lasso') {
       this.finishLasso(a, page);
+      return;
+    }
+    if (a.tool === 'crop') {
+      this.finishCrop(a);
       return;
     }
     if (a.tool === 'text') {
@@ -3989,7 +4004,8 @@ class TegakiView extends TextFileView {
     if (!canvas.width) return;
     const a = this.active;
     const sel = this.sel && (!a || this.sel.page === a.page) ? this.sel : null;
-    const index = a ? a.page : sel ? sel.page : -1;
+    const region = this.region && !(a && a.tool === 'crop') && (!a || this.region.page === a.page) ? this.region : null;
+    const index = a ? a.page : sel ? sel.page : region ? region.page : -1;
     const pg = index >= 0 ? this.pages[index] : null;
     if (!pg) return;
     const rect = a ? a.rect : pg.el.getBoundingClientRect();
@@ -4021,6 +4037,8 @@ class TegakiView extends TextFileView {
         ctx.strokeStyle = 'rgba(80, 90, 110, 0.8)';
         ctx.strokeRect(a.hit.x + a.dx, a.hit.y + a.dy, size.w, size.h);
       }
+    } else if (a && a.tool === 'crop') {
+      this.drawRegion(ctx, cpx, Math.min(a.x0, a.x), Math.min(a.y0, a.y), Math.max(a.x0, a.x), Math.max(a.y0, a.y));
     } else if (a && a.tool === 'lasso') {
       const l = a.lasso;
       if (l.mode === 'draw' && l.path.length > 1) {
@@ -4040,6 +4058,7 @@ class TegakiView extends TextFileView {
       drawStroke(ctx, a.stroke, true);
       if (a.extra) drawStroke(ctx, a.extra, true);
     }
+    if (region && region.page === index) this.drawRegion(ctx, cpx, region.x0, region.y0, region.x1, region.y1);
     if (sel) {
       const l = a && a.lasso && a.lasso.mode !== 'draw' ? a.lasso : null;
       const bx = l ? l.box : selectionBox(sel);
@@ -4075,6 +4094,55 @@ class TegakiView extends TextFileView {
         ctx.stroke();
       }
     }
+    ctx.restore();
+  }
+
+  // ---- range selection (crop tool) ----------------------------------------
+  // Like PDF++'s rectangle selection: a box dragged anywhere on the page, written on or not.
+
+  beginCrop() {
+    this.clearRegion();
+    return {};
+  }
+
+  finishCrop(a) {
+    const x0 = Math.min(a.x0, a.x);
+    const y0 = Math.min(a.y0, a.y);
+    const x1 = Math.max(a.x0, a.x);
+    const y1 = Math.max(a.y0, a.y);
+    if (x1 - x0 < 12 || y1 - y0 < 12) {
+      // A tap: nothing is selected.
+      this.clearRegion();
+      return;
+    }
+    this.region = { page: a.page, x0: Math.floor(x0), y0: Math.floor(y0), x1: Math.ceil(x1), y1: Math.ceil(y1) };
+    this.refreshSelBar();
+    this.drawLive();
+    // As in PDF++, the embed is copied as soon as the box is drawn.
+    this.copySelEmbed(true);
+  }
+
+  clearRegion() {
+    if (!this.region) return;
+    this.region = null;
+    this.refreshSelBar();
+    this.drawLive();
+  }
+
+  /** The selected range, dimmed outside, with a dashed edge. */
+  drawRegion(ctx, cpx, x0, y0, x1, y1) {
+    ctx.save();
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.12)';
+    ctx.beginPath();
+    ctx.rect(0, 0, PAGE_W, PAGE_H);
+    ctx.rect(x0, y0, x1 - x0, y1 - y0);
+    ctx.fill('evenodd');
+    ctx.fillStyle = 'rgba(37, 99, 235, 0.06)';
+    ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
+    ctx.lineWidth = 1.5 * cpx;
+    ctx.setLineDash([6 * cpx, 4 * cpx]);
+    ctx.strokeStyle = 'rgba(37, 99, 235, 0.95)';
+    ctx.strokeRect(x0, y0, x1 - x0, y1 - y0);
     ctx.restore();
   }
 
@@ -4253,8 +4321,12 @@ class TegakiView extends TextFileView {
       add(['clipboard-copy', 'copy'], 'コピー', () => this.copySel(true)),
       add(['copy-plus', 'copy'], '複製', () => this.duplicateSel()),
       add(['trash-2', 'trash'], '削除', () => this.deleteSel()),
-      add(['link', 'clipboard-copy'], '選択した範囲の埋め込みをコピー（ノートに貼り付け）', () => this.copySelEmbed()),
-      add(['file-output', 'share', 'upload'], '選択した範囲をノートに挿入', () => this.insertSelIntoNote()),
+    ];
+    this.regionBtns = [
+      add(['link', 'clipboard-copy'], '範囲の埋め込みをもう一度コピー（ノートに貼り付け）', () => this.copySelEmbed()),
+      add(['file-output', 'share', 'upload'], '範囲をノートに挿入（ノートを選ぶ）', () => this.insertSelIntoNote()),
+      add(['image-down', 'image'], '範囲を画像として保存', () => this.exportRegion()),
+      add(['x'], '範囲選択を解除', () => this.clearRegion()),
     ];
     this.pasteBtn = add(['clipboard-paste', 'clipboard'], 'このページに貼り付け', () => this.paste());
     this.selBtns.push(add(['x'], '選択を解除', () => this.clearSel()));
@@ -4264,9 +4336,11 @@ class TegakiView extends TextFileView {
     if (!this.selBar) return;
     const clip = this.plugin.clip;
     const pasting = !!clip && this.settings.tool === 'lasso';
-    this.selBar.hidden = !this.sel && !pasting;
+    const region = !!this.region && this.settings.tool === 'crop';
+    this.selBar.hidden = !this.sel && !pasting && !region;
     for (const b of this.selBtns) b.style.display = this.sel ? '' : 'none';
-    this.pasteBtn.style.display = clip ? '' : 'none';
+    for (const b of this.regionBtns) b.style.display = region ? '' : 'none';
+    this.pasteBtn.style.display = clip && !region ? '' : 'none';
   }
 
   /** Keeps a copy of the selection (in this session, shared by every handwriting note). */
@@ -4908,6 +4982,7 @@ class TegakiView extends TextFileView {
       this.applyOrder(reverse ? op.before : op.after);
       return;
     } else if (op.type === 'pageAdd' || op.type === 'pageDelete') {
+      this.clearRegion(); // the page numbers change
       const insert = (op.type === 'pageAdd') !== reverse;
       if (insert) pages.splice(Math.min(op.index, pages.length), 0, op.page);
       else if (pages.indexOf(op.page) >= 0) pages.splice(pages.indexOf(op.page), 1);
@@ -4965,6 +5040,7 @@ class TegakiView extends TextFileView {
     this.closePopover();
     this.commitText();
     this.clearSel();
+    this.clearRegion();
     this.refreshSelBar();
     this.sorter = new PageSorter(this);
   }
@@ -5066,7 +5142,7 @@ class TegakiView extends TextFileView {
    * Copies an embed of the part of the page around the selection (like PDF++'s rectangle links):
    * pasted into any note, it shows that part and follows later changes.
    */
-  async copySelEmbed() {
+  async copySelEmbed(auto) {
     const rect = this.selRect();
     if (!rect || !this.file) return;
     const link = this.app.metadataCache.fileToLinktext(this.file, '', false);
@@ -5074,28 +5150,17 @@ class TegakiView extends TextFileView {
     const text = `![[${link}#page=${rect.page + 1}&rect=${rectText(rect)}${w > 0 ? `|${w}` : ''}]]`;
     try {
       await navigator.clipboard.writeText(text);
-      new Notice('選択した範囲の埋め込みをコピーしました。ノートに貼り付けてください。');
+      new Notice(auto ? '範囲の埋め込みをコピーしました。ノートに貼り付けてください。' : '選択した範囲の埋め込みをコピーしました。ノートに貼り付けてください。');
     } catch (err) {
       new Notice(`コピーできませんでした: ${errorMessage(err)}`);
     }
   }
 
-  /** The part of the page around the lasso selection, with a small margin; null (and a hint) without one. */
+  /** The range chosen with the range selection tool; null (and a hint) without one. */
   selRect() {
-    const sel = this.sel;
-    const box = sel && selectionBox(sel);
-    if (!box) {
-      new Notice('投げ縄で、ノートに挿入する手書きを囲んでください。');
-      return null;
-    }
-    const m = 12;
-    return {
-      page: sel.page,
-      x0: Math.floor(Math.max(0, box.x0 - m)),
-      y0: Math.floor(Math.max(0, box.y0 - m)),
-      x1: Math.ceil(Math.min(PAGE_W, box.x1 + m)),
-      y1: Math.ceil(Math.min(PAGE_H, box.y1 + m)),
-    };
+    if (this.region && this.doc.pages[this.region.page]) return Object.assign({}, this.region);
+    new Notice('範囲選択ツールで、ノートに挿入する範囲を四角く囲んでください。');
+    return null;
   }
 
   /** Every page of this note as a PDF beside it. */
@@ -5103,6 +5168,22 @@ class TegakiView extends TextFileView {
     this.commitText();
     if (!this.file) return;
     await this.plugin.exportPdf(this.file, this.doc, this.contentEl.ownerDocument);
+  }
+
+  /** The range chosen with the range selection tool as a PNG beside the note. */
+  async exportRegion() {
+    const rect = this.selRect();
+    const page = rect && this.doc.pages[rect.page];
+    if (!page || !this.file) return;
+    try {
+      const blob = await renderPageBlob(this.contentEl.ownerDocument, page, { transparent: this.settings.insertTransparent, rect });
+      const name = `${this.file.basename}-p${rect.page + 1}-範囲.png`;
+      const path = await this.app.fileManager.getAvailablePathForAttachment(name, this.file.path);
+      await this.app.vault.createBinary(path, await blob.arrayBuffer());
+      new Notice(`画像を保存しました: ${path}`);
+    } catch (err) {
+      new Notice(`画像を保存できませんでした: ${errorMessage(err)}`);
+    }
   }
 
   async exportPage() {
