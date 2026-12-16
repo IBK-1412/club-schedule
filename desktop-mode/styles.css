@@ -1,0 +1,531 @@
+/* Desktop Mode */
+
+/* ---- desktop surface ---- */
+
+.dm-root {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+
+/* Nested splits must not lay out their children: every tab group floats on the desktop. */
+.dm-root .workspace-split {
+  display: contents;
+}
+
+.dm-root .workspace-leaf-resize-handle {
+  display: none !important;
+}
+
+.dm-root > .dm-desktop {
+  position: absolute;
+  inset: 0 0 40px 0;
+  width: auto !important;
+  height: auto !important;
+  flex: none !important;
+  z-index: 0;
+  background-color: var(--background-secondary);
+  background-image:
+    radial-gradient(ellipse at 20% 15%, hsla(var(--color-accent-hsl), 0.35), transparent 55%),
+    radial-gradient(ellipse at 85% 90%, hsla(var(--color-accent-hsl), 0.25), transparent 50%);
+  background-size: cover;
+  background-position: center;
+  overflow: auto;
+}
+
+/* ---- windows ---- */
+
+.dm-root .workspace-tabs {
+  position: absolute !important;
+  left: 110px;
+  top: 16px;
+  width: 60%;
+  height: 65%;
+  flex: none !important;
+  margin: 0 !important;
+  z-index: 1;
+  overflow: hidden;
+  background: var(--background-primary);
+  border: 1px solid var(--background-modifier-border-hover);
+  border-radius: 8px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
+}
+
+.dm-root .workspace-tabs.dm-focused {
+  border-color: hsla(var(--color-accent-hsl), 0.7);
+  box-shadow: 0 10px 34px rgba(0, 0, 0, 0.32);
+}
+
+.dm-root .workspace-tabs.dm-maximized {
+  left: 0 !important;
+  top: 0 !important;
+  width: 100% !important;
+  height: calc(100% - 40px) !important;
+  border: none;
+  border-radius: 0;
+}
+
+.dm-root .workspace-tabs.dm-minimized,
+.dm-root .workspace-tabs.dm-placeholder {
+  display: none !important;
+}
+
+/* The tab strip doubles as the window title bar. */
+.dm-root .workspace-tabs .workspace-tab-header-container,
+.dm-root .workspace-tabs .workspace-tab-header-container * {
+  -webkit-app-region: no-drag !important;
+}
+
+.dm-root .workspace-tabs .workspace-tab-header-container {
+  padding-left: var(--size-4-2) !important;
+  padding-right: var(--dm-pad-right, 0px) !important;
+  cursor: default;
+}
+
+.dm-root .workspace-tabs .workspace-tab-header-container::before,
+.dm-root .workspace-tabs .workspace-tab-header-container::after {
+  display: none !important;
+}
+
+.dm-root .workspace-tabs:not(.dm-focused) .workspace-tab-header-container {
+  opacity: 0.75;
+}
+
+.dm-root .sidebar-toggle-button,
+.dm-root .workspace-tab-header-tab-list {
+  display: none !important;
+}
+
+/* A single tab is the window title: the window's own close button replaces the tab's. */
+.dm-root .workspace-tab-header:only-child .workspace-tab-header-inner-close-button {
+  display: none;
+}
+
+.dm-controls {
+  display: flex;
+  align-items: stretch;
+  align-self: stretch;
+  margin-left: auto;
+  flex: 0 0 auto;
+}
+
+.dm-control {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  color: var(--text-muted);
+}
+
+.dm-control svg {
+  width: 14px;
+  height: 14px;
+}
+
+.dm-control:hover {
+  background: var(--background-modifier-hover);
+  color: var(--text-normal);
+}
+
+.dm-control-close:hover {
+  background: #e81123;
+  color: #fff;
+}
+
+.dm-resize {
+  position: absolute;
+  z-index: 100;
+}
+
+.dm-resize-n { top: 0; left: 10px; right: 10px; height: 4px; cursor: ns-resize; }
+.dm-resize-s { bottom: 0; left: 10px; right: 10px; height: 4px; cursor: ns-resize; }
+.dm-resize-e { right: 0; top: 10px; bottom: 10px; width: 4px; cursor: ew-resize; }
+.dm-resize-w { left: 0; top: 10px; bottom: 10px; width: 4px; cursor: ew-resize; }
+.dm-resize-ne { top: 0; right: 0; width: 10px; height: 10px; cursor: nesw-resize; }
+.dm-resize-sw { bottom: 0; left: 0; width: 10px; height: 10px; cursor: nesw-resize; }
+.dm-resize-nw { top: 0; left: 0; width: 10px; height: 10px; cursor: nwse-resize; }
+.dm-resize-se { bottom: 0; right: 0; width: 10px; height: 10px; cursor: nwse-resize; }
+
+.dm-maximized > .dm-resize {
+  display: none;
+}
+
+/* While moving or resizing, embedded content (PDF, web views) must not swallow the pointer. */
+body.dm-dragging {
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+body.dm-dragging .dm-root .workspace-tab-container {
+  pointer-events: none;
+}
+
+/* ---- taskbar ---- */
+
+.dm-root > .dm-taskbar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: auto;
+  bottom: 0;
+  width: auto !important;
+  height: 40px !important;
+  flex: none !important;
+  z-index: 2147483000;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 0 6px;
+  background: var(--background-secondary);
+  border-top: 1px solid var(--background-modifier-border);
+  font-size: var(--font-ui-small);
+}
+
+.dm-taskbar-tool {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 34px;
+  height: 32px;
+  border-radius: var(--radius-s);
+  color: var(--text-muted);
+}
+
+.dm-taskbar-tool:hover {
+  background: var(--background-modifier-hover);
+  color: var(--text-normal);
+}
+
+.dm-taskbar-tool svg {
+  width: 18px;
+  height: 18px;
+}
+
+.dm-taskbar-sep {
+  flex: 0 0 1px;
+  height: 22px;
+  margin: 0 4px;
+  background: var(--background-modifier-border);
+}
+
+.dm-taskbar-windows {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  overflow: hidden;
+}
+
+.dm-taskbar-item {
+  flex: 0 1 170px;
+  min-width: 40px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 10px;
+  border-radius: var(--radius-s);
+  border-bottom: 2px solid var(--text-faint);
+  color: var(--text-muted);
+  overflow: hidden;
+}
+
+.dm-taskbar-item:hover {
+  background: var(--background-modifier-hover);
+  color: var(--text-normal);
+}
+
+.dm-taskbar-item.is-active {
+  background: var(--background-modifier-active-hover);
+  border-bottom-color: var(--interactive-accent);
+  color: var(--text-normal);
+}
+
+.dm-taskbar-item.is-minimized {
+  border-bottom-color: transparent;
+}
+
+.dm-taskbar-icon {
+  display: flex;
+  flex: 0 0 auto;
+}
+
+.dm-taskbar-icon svg {
+  width: 16px;
+  height: 16px;
+}
+
+.dm-taskbar-title {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* ---- icons ---- */
+
+.dm-grid {
+  outline: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.dm-desktop.dm-grid {
+  display: grid;
+  grid-auto-flow: column;
+  grid-template-rows: repeat(auto-fill, 92px);
+  grid-auto-columns: 92px;
+  gap: 4px;
+  padding: 10px;
+  align-content: start;
+  justify-content: start;
+}
+
+.dm-icon {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  width: 92px;
+  height: 92px;
+  padding: 6px 4px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-s);
+  overflow: hidden;
+  font-size: var(--font-ui-smaller);
+  color: var(--text-normal);
+}
+
+.dm-icon:hover {
+  background: var(--background-modifier-hover);
+}
+
+.dm-icon.is-selected {
+  background: hsla(var(--color-accent-hsl), 0.25);
+  border-color: hsla(var(--color-accent-hsl), 0.6);
+}
+
+.dm-icon.is-drop-target {
+  background: hsla(var(--color-accent-hsl), 0.4);
+  border-color: var(--interactive-accent);
+}
+
+.dm-icon-img {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 40px;
+  color: var(--text-muted);
+}
+
+.dm-icon-img svg {
+  width: 36px;
+  height: 36px;
+  stroke-width: 1.25;
+}
+
+.dm-icon.is-folder .dm-icon-img {
+  color: #e3a92b;
+}
+
+.dm-icon.is-folder .dm-icon-img svg {
+  fill: currentColor;
+  fill-opacity: 0.35;
+}
+
+.dm-icon-img.is-thumb img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  border-radius: 2px;
+}
+
+.dm-icon-label {
+  max-width: 100%;
+  text-align: center;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+
+.dm-desktop.has-wallpaper .dm-icon-label {
+  color: #fff;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
+}
+
+.dm-desktop.has-wallpaper .dm-icon-img {
+  color: #fff;
+}
+
+.dm-grid-message {
+  grid-column: 1 / -1;
+  padding: 24px 8px;
+  text-align: center;
+  color: var(--text-faint);
+}
+
+/* ---- folder window ---- */
+
+.dm-folder-view {
+  display: flex;
+  flex-direction: column;
+  padding: 0 !important;
+  overflow: hidden !important;
+}
+
+.dm-folder-bar {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+  border-bottom: 1px solid var(--background-modifier-border);
+  font-size: var(--font-ui-small);
+  color: var(--text-muted);
+}
+
+.dm-folder-bar .clickable-icon.is-disabled {
+  opacity: 0.3;
+  pointer-events: none;
+}
+
+.dm-folder-path {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.dm-folder-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+}
+
+/* Quick access pane on the left of a folder window */
+.dm-quick {
+  flex: 0 0 170px;
+  overflow-y: auto;
+  padding: 6px 4px;
+  border-right: 1px solid var(--background-modifier-border);
+  font-size: var(--font-ui-small);
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.dm-folder-view.is-narrow .dm-quick {
+  display: none;
+}
+
+.dm-quick-title {
+  padding: 2px 8px 6px;
+  color: var(--text-faint);
+  font-size: var(--font-ui-smaller);
+}
+
+.dm-quick-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 28px;
+  padding: 0 8px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-s);
+  color: var(--text-normal);
+}
+
+.dm-quick-item:hover {
+  background: var(--background-modifier-hover);
+}
+
+.dm-quick-item.is-current {
+  background: hsla(var(--color-accent-hsl), 0.2);
+}
+
+.dm-quick-item.is-drop-target {
+  background: hsla(var(--color-accent-hsl), 0.4);
+  border-color: var(--interactive-accent);
+}
+
+.dm-quick-icon,
+.dm-quick-pin {
+  flex: 0 0 auto;
+  display: flex;
+  color: var(--text-muted);
+}
+
+.dm-quick-icon svg {
+  width: 16px;
+  height: 16px;
+}
+
+.dm-quick-icon.is-folder {
+  color: #e3a92b;
+}
+
+.dm-quick-icon.is-folder svg {
+  fill: currentColor;
+  fill-opacity: 0.35;
+}
+
+.dm-quick-label {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.dm-quick-pin {
+  color: var(--text-faint);
+}
+
+.dm-quick-pin svg {
+  width: 12px;
+  height: 12px;
+}
+
+.dm-folder-grid {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, 92px);
+  gap: 4px;
+  padding: 10px;
+  align-content: start;
+}
+
+.dm-folder-grid.is-drop-target {
+  box-shadow: inset 0 0 0 2px hsla(var(--color-accent-hsl), 0.5);
+}
+
+input.dm-modal-input {
+  width: 100%;
+}
+
+/* ---- desktop: freely placed icons ---- */
+
+.dm-desktop.dm-grid.is-free {
+  display: block;
+  padding: 0;
+}
+
+.dm-desktop.is-free .dm-icon {
+  position: absolute;
+}
+
+/* ---- range selection on the desktop and in folder windows ---- */
+.dm-marquee {
+  position: fixed;
+  z-index: var(--layer-popover, 30);
+  pointer-events: none;
+  border: 1px solid var(--interactive-accent);
+  background-color: hsla(var(--color-accent-hsl), 0.18);
+}
